@@ -16,6 +16,12 @@ const optThumbCache = new Map();
 // Đặt NGOÀI component để tham chiếu không đổi giữa các lần render.
 const EQUI_ADAPTER = [EquirectangularAdapter, { resolution: 256 }];
 
+// Mức zoom lúc mở panorama (PSV: 0 = rộng nhất/maxFov, 100 = gần nhất/minFov).
+// Mặc định PSV là 50 (fov ~60°) nên trên điện thoại nhìn như bị zoom gần, phải pinch out.
+// Mobile mở ở mức rộng nhất để thấy tổng quát ngay; PC giữ mức cũ.
+const MOBILE_DEFAULT_ZOOM_LVL = 0;
+const DESKTOP_DEFAULT_ZOOM_LVL = 50;
+
 // Bật mipmap + anisotropic filtering cho texture hiện tại của viewer
 const applyTexQuality = (instance) => {
   try {
@@ -401,6 +407,7 @@ export default function PanaromaViewer({ panaroma, floor, onHotspotClick, onSele
           navbar={false}
           plugins={plugins}
           onReady={handleReady}
+          defaultZoomLvl={isMobileDevice ? MOBILE_DEFAULT_ZOOM_LVL : DESKTOP_DEFAULT_ZOOM_LVL}
           defaultYaw={`${getInitialAngle(displayPanaroma)}deg`}
           defaultPitch={`0deg`}
           rendererParameters={{ antialias: true, powerPreference: "high-performance" }}

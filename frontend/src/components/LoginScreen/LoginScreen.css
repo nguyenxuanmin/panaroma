@@ -131,3 +131,8 @@
 }
 .login-hint b { color: #374151; }
 .login-hint code { background: #e5e7eb; padding: 1px 4px; border-radius: 3px; font-size: 10px; }
+
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .login-input { height: 38px; font-size: 16px; }
+  .login-input::placeholder { font-size: 16px; }
+}

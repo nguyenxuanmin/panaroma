@@ -146,6 +146,39 @@ function AppContent({ projects, isFallback, user, onLogin, onLogout, urlSlug }) 
   // Guard: phân biệt lần mount đầu (đồng bộ URL) với các lần URL đổi sau đó
   const didInitUrlRef = useRef(false);
 
+  // iOS Safari giữ nguyên zoom sau khi focus input < 16px ở màn hình login (SPA không reload).
+  // Khi vào app: ép viewport về scale 1; nếu vẫn còn zoom thì reload đúng 1 lần cho tab này.
+  useEffect(() => {
+    const viewportMeta = document.querySelector('meta[name="viewport"]');
+    const viewport = window.visualViewport;
+    if (!viewportMeta || !viewport) return;
+    if (viewport.scale <= 1.01) {
+      try { sessionStorage.removeItem("pano_zoom_reset"); } catch { /* bỏ qua */ }
+      return;
+    }
+    const originalContent = viewportMeta.getAttribute("content") || "";
+    viewportMeta.setAttribute(
+      "content",
+      "width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+    );
+    const zoomResetTimer = setTimeout(() => {
+      if (window.visualViewport && window.visualViewport.scale > 1.01) {
+        let alreadyReloaded = false;
+        try { alreadyReloaded = sessionStorage.getItem("pano_zoom_reset") === "1"; } catch { /* bỏ qua */ }
+        if (alreadyReloaded) {
+          viewportMeta.setAttribute("content", originalContent);
+          return;
+        }
+        try { sessionStorage.setItem("pano_zoom_reset", "1"); } catch { /* bỏ qua */ }
+        window.location.reload();
+        return;
+      }
+      viewportMeta.setAttribute("content", originalContent);
+      window.scrollTo(0, 0);
+    }, 350);
+    return () => clearTimeout(zoomResetTimer);
+  }, []);
+
   useEffect(() => {
     if (!projects.find((p) => p.id === selectedProjectId)) {
       setSelectedProjectId(projects[0].id);
