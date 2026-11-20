@@ -9,6 +9,8 @@ use App\Models\Floor;
 use App\Models\Building;
 use App\Models\Panaroma;
 use App\Models\PanaromaImage;
+use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 
 class PanaromaController extends Controller
 {
@@ -28,16 +30,68 @@ class PanaromaController extends Controller
         $dir = strtolower(request()->query('dir')) === 'desc' ? 'desc' : 'asc';
         $sortKey = array_key_exists(request()->query('sort'), $allowedSorts) ? request()->query('sort') : 'title';
 
+        $projectId = request()->query('project_id');
+        $buildingId = request()->query('building_id');
+        $floorId = request()->query('floor_id');
+
         $panaromas = Panaroma::query()
-            ->leftJoin('buildings', 'panaromas.building_id', '=', 'buildings.id')
+            ->leftJoin('buildings as single_buildings', 'panaromas.building_id', '=', 'single_buildings.id')
             ->leftJoin('floors', 'panaromas.floor_id', '=', 'floors.id')
-            ->select('panaromas.*', 'buildings.name as buildings_name', 'floors.name as floors_name')
+            ->leftJoin('buildings as group_buildings', 'floors.building_id', '=', 'group_buildings.id')
+            ->select(
+                'panaromas.*',
+                DB::raw('COALESCE(single_buildings.name, group_buildings.name) as buildings_name'),
+                'floors.name as floors_name'
+            )
             ->with(['building', 'floor.building'])
+            ->when(!empty($projectId), function ($query) use ($projectId) {
+                $query->where(function ($subQuery) use ($projectId) {
+                    $subQuery->where('single_buildings.project_id', $projectId)
+                        ->orWhere('group_buildings.project_id', $projectId);
+                });
+            })
+            ->when(!empty($buildingId), function ($query) use ($buildingId) {
+                $query->where(function ($subQuery) use ($buildingId) {
+                    $subQuery->where('panaromas.building_id', $buildingId)
+                        ->orWhere('floors.building_id', $buildingId);
+                });
+            })
+            ->when(!empty($floorId), function ($query) use ($floorId) {
+                $query->where('panaromas.floor_id', $floorId);
+            })
             ->orderByRaw($allowedSorts[$sortKey] . ' ' . $dir . ', panaromas.id asc')
             ->paginate(10);
         $panaromas->appends(request()->query());
+
+        $projects = Project::orderBy('name','asc')->get();
+
+        $buildings = Building::query()
+            ->when(!empty($projectId), function ($query) use ($projectId) {
+                $query->where('project_id', $projectId);
+            })
+            ->orderBy('name','asc')
+            ->get();
+
+        $floors = Floor::query()
+            ->leftJoin('buildings', 'floors.building_id', '=', 'buildings.id')
+            ->select('floors.*')
+            ->when(!empty($buildingId), function ($query) use ($buildingId) {
+                $query->where('floors.building_id', $buildingId);
+            })
+            ->when(!empty($projectId) && empty($buildingId), function ($query) use ($projectId) {
+                $query->where('buildings.project_id', $projectId);
+            })
+            ->orderBy('floors.name','asc')
+            ->get();
+
         return view('admin.panaroma.list',[
-            'panaromas' => $panaromas
+            'panaromas' => $panaromas,
+            'projects' => $projects,
+            'buildings' => $buildings,
+            'floors' => $floors,
+            'projectId' => $projectId,
+            'buildingId' => $buildingId,
+            'floorId' => $floorId
         ]);
     }
 

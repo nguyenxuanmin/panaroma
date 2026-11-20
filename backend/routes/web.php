@@ -41,7 +41,7 @@ Route::group(['middleware' => [AdminAuth::class]], function () {
     Route::post('/admin/project/save', [ProjectController::class, 'save'])->name('save_project');
     Route::post('/admin/project/delete', [ProjectController::class, 'delete'])->name('delete_project');
     Route::get('/admin/project/edit/{id}', [ProjectController::class, 'edit'])->name('edit_project');
-    Route::get('/admin/project/change-password', [ProjectController::class, 'changePassword'])->name('change_password_project');
+    Route::get('/admin/project/change-password/{id}', [ProjectController::class, 'changePassword'])->name('change_password_project');
     // Panaroma
     Route::get('/admin/panaroma', [PanaromaController::class, 'show'])->name('list_panaroma');
     Route::get('/admin/panaroma/add', [PanaromaController::class, 'add'])->name('add_panaroma');

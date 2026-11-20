@@ -49,10 +49,13 @@ class ProjectController extends Controller
         ]);
     }
 
-    public function changePassword(){
+    public function changePassword($id){
         $titlePage = "Change Password";
         $action = "change_password";
-        $project = Project::first();
+        $project = Project::find($id);
+        if (!$project) {
+            abort(404);
+        }
         return view('admin.project.change-password',[
             'titlePage' => $titlePage,
             'action' => $action,
