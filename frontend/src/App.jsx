@@ -322,6 +322,36 @@ function AppContent({ projects, isFallback, user, onLogin, onLogout, urlSlug }) 
   const [showVideo, setShowVideo] = useState(false);
   const [showSidebar, setShowSidebar] = useState(true);
 
+  // Ở chế độ panorama gọn (footer đóng + sidebar ẩn): rời chuột 2s thì ẩn
+  // nút footer-collapse-bar, nút menu và hotspot để chụp ảnh màn hình sạch.
+  const isPanoCleanMode = viewMode === "panaroma" && footerCollapsed && !showSidebar;
+  const [panoUiIdle, setPanoUiIdle] = useState(false);
+  useEffect(() => {
+    if (!isPanoCleanMode) {
+      setPanoUiIdle(false);
+      return;
+    }
+    const idleDelay = 2000;
+    let idleTimer = null;
+    const showUi = () => {
+      setPanoUiIdle(false);
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => setPanoUiIdle(true), idleDelay);
+    };
+    showUi();
+    window.addEventListener("mousemove", showUi);
+    window.addEventListener("mousedown", showUi);
+    window.addEventListener("touchstart", showUi, { passive: true });
+    window.addEventListener("keydown", showUi);
+    return () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      window.removeEventListener("mousemove", showUi);
+      window.removeEventListener("mousedown", showUi);
+      window.removeEventListener("touchstart", showUi);
+      window.removeEventListener("keydown", showUi);
+    };
+  }, [isPanoCleanMode]);
+
   const handleSelectBuilding = (building) => {
     if (!building) return;
     // Building bị ẩn (status = 0) thì không chọn được
@@ -533,7 +563,7 @@ function AppContent({ projects, isFallback, user, onLogin, onLogout, urlSlug }) 
   }
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${panoUiIdle ? "pano-ui-idle" : ""}`}>
       {isFallback && (
         <div style={{ position: "fixed", bottom: 8, left: "50%", transform: "translateX(-50%)", background: "#f59e0b", color: "#000", padding: "4px 12px", borderRadius: 20, fontSize: 11, zIndex: 9999, opacity: 0.9 }}>
           Loading sample data (API has no data) — please add data in Filament Admin

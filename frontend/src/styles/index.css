@@ -31,3 +31,17 @@
   height: 100%;
   overflow: hidden;
 }
+
+/* ===== Panorama clean view - ẩn UI khi rời chuột để chụp màn hình ===== */
+.footer-collapse-bar,
+.th-menu-btn,
+.scene-hotspot-pin {
+  transition: opacity 0.25s ease;
+}
+
+.app-layout.pano-ui-idle .footer-collapse-bar,
+.app-layout.pano-ui-idle .th-menu-btn,
+.app-layout.pano-ui-idle .scene-hotspot-pin {
+  opacity: 0;
+  pointer-events: none;
+}
