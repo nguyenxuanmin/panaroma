@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Services\AdminService;
 use App\Models\Floor;
 use App\Models\Building;
+use App\Models\Project;
 
 class FloorController extends Controller
 {
@@ -26,16 +27,40 @@ class FloorController extends Controller
         $dir = strtolower(request()->query('dir')) === 'desc' ? 'desc' : 'asc';
         $sortKey = array_key_exists(request()->query('sort'), $allowedSorts) ? request()->query('sort') : 'title';
 
+        $projectId = request()->query('project_id');
+        $buildingId = request()->query('building_id');
+
         $floors = Floor::query()
             ->leftJoin('buildings', 'floors.building_id', '=', 'buildings.id')
             ->leftJoin('projects', 'buildings.project_id', '=', 'projects.id')
             ->select('floors.*', 'buildings.name as buildings_name', 'projects.name as projects_name')
             ->with(['building.project'])
+            ->when(!empty($projectId), function ($query) use ($projectId) {
+                $query->where('buildings.project_id', $projectId);
+            })
+            ->when(!empty($buildingId), function ($query) use ($buildingId) {
+                $query->where('floors.building_id', $buildingId);
+            })
             ->orderByRaw($allowedSorts[$sortKey] . ' ' . $dir . ', floors.id asc')
             ->paginate(20);
         $floors->appends(request()->query());
+
+        $projects = Project::orderBy('name','asc')->get();
+
+        $buildings = Building::query()
+            ->where('type','group')
+            ->when(!empty($projectId), function ($query) use ($projectId) {
+                $query->where('project_id', $projectId);
+            })
+            ->orderBy('name','asc')
+            ->get();
+
         return view('admin.floor.list',[
-            'floors' => $floors
+            'floors' => $floors,
+            'projects' => $projects,
+            'buildings' => $buildings,
+            'projectId' => $projectId,
+            'buildingId' => $buildingId
         ]);
     }
 

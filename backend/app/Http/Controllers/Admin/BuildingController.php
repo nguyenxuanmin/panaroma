@@ -26,15 +26,25 @@ class BuildingController extends Controller
         $dir = strtolower(request()->query('dir')) === 'desc' ? 'desc' : 'asc';
         $sortKey = array_key_exists(request()->query('sort'), $allowedSorts) ? request()->query('sort') : 'title';
 
+        $projectId = request()->query('project_id');
+
         $buildings = Building::query()
             ->leftJoin('projects', 'buildings.project_id', '=', 'projects.id')
             ->select('buildings.*', 'projects.name as projects_name')
             ->with('project')
+            ->when(!empty($projectId), function ($query) use ($projectId) {
+                $query->where('buildings.project_id', $projectId);
+            })
             ->orderByRaw($allowedSorts[$sortKey] . ' ' . $dir . ', buildings.id asc')
             ->paginate(20);
         $buildings->appends(request()->query());
+
+        $projects = Project::orderBy('name','asc')->get();
+
         return view('admin.building.list',[
-            'buildings' => $buildings
+            'buildings' => $buildings,
+            'projects' => $projects,
+            'projectId' => $projectId
         ]);
     }
 

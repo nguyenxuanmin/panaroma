@@ -6,6 +6,7 @@ import { MarkersPlugin } from "@photo-sphere-viewer/markers-plugin";
 import "@photo-sphere-viewer/markers-plugin/index.css";
 import { GyroscopePlugin } from "@photo-sphere-viewer/gyroscope-plugin";
 import MapMinimap from "../MapMinimap/MapMinimap";
+import PanoCompare from "./PanoCompare";
 import { frontViewThumbFromImage } from "../../utils/thumbCrop";
 import "./PanaromaViewer.css";
 
@@ -108,8 +109,34 @@ export default function PanaromaViewer({ panaroma, floor, onHotspotClick, onSele
   // Chỉ các option con (không kèm ảnh gốc) đã lọc ra
   const extraOptions = useMemo(() => imageOptions.filter((opt) => !opt.isMain), [imageOptions]);
 
+  // Option dùng cho tab so sánh: chỉ các ảnh other (bỏ ảnh gốc), sắp theo tiêu đề giảm dần
+  const compareOptions = useMemo(
+    () => [...extraOptions].sort((a, b) => String(b.title || "").localeCompare(String(a.title || ""))),
+    [extraOptions]
+  );
+
   const hasMultipleOptions = extraOptions.length > 0;
   const [activeOptionIdx, setActiveOptionIdx] = useState(0);
+
+  // ---- Tab so sánh option (1/2/4 màn hình) ----
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareInitialView, setCompareInitialView] = useState(null);
+
+  // Chụp vị trí/zoom hiện tại làm mốc cho màn hình đầu tiên của tab so sánh
+  const openCompare = () => {
+    const viewer = viewerRef.current;
+    const position = viewer?.getPosition?.();
+    setCompareInitialView({
+      yaw: position?.yaw ?? 0,
+      pitch: position?.pitch ?? 0,
+      zoom: viewer?.getZoomLevel?.() ?? (isMobileDevice ? MOBILE_DEFAULT_ZOOM_LVL : DESKTOP_DEFAULT_ZOOM_LVL),
+    });
+    setCompareOpen(true);
+  };
+  const closeCompare = () => {
+    setCompareOpen(false);
+    setCompareInitialView(null);
+  };
 
   // Reset option khi đổi vị trí panaroma
   useEffect(() => {
@@ -326,6 +353,15 @@ export default function PanaromaViewer({ panaroma, floor, onHotspotClick, onSele
             />
           )}
           <div className="mm-ctrls">
+            {hasMultipleOptions && (
+              <button className="mm-ctrl-btn" onClick={openCompare} title="Compare options">
+                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="1" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                </svg>
+              </button>
+            )}
             <button className="mm-ctrl-btn" onClick={() => setShowMinimap((v) => !v)} title={showMinimap ? "Hide minimap" : "Show minimap"}>
               {showMinimap ? "«" : "»"}
             </button>
@@ -413,6 +449,16 @@ export default function PanaromaViewer({ panaroma, floor, onHotspotClick, onSele
           rendererParameters={{ antialias: true, powerPreference: "high-performance" }}
         />
       </div>
+
+      {compareOpen && compareInitialView && (
+        <PanoCompare
+          imageOptions={compareOptions}
+          panaromaTitle={displayPanaroma?.name || panaroma?.name || ""}
+          initialOptionIdx={Math.max(compareOptions.findIndex((opt) => opt.id === activeOption?.id), 0)}
+          initialView={compareInitialView}
+          onClose={closeCompare}
+        />
+      )}
     </div>
   );
 }

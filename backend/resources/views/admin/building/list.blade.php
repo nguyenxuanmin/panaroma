@@ -20,6 +20,27 @@
     </div>
     <div class="app-content">
         <div class="container-fluid">
+            <form method="GET" action="{{route('list_building')}}" id="buildingFilterForm" class="row g-2 align-items-end mb-3">
+                @if (request()->filled('sort'))
+                    <input type="hidden" name="sort" value="{{request('sort')}}">
+                @endif
+                @if (request()->filled('dir'))
+                    <input type="hidden" name="dir" value="{{request('dir')}}">
+                @endif
+                <div class="col-12 col-md-4">
+                    <label class="form-label mb-1">Project</label>
+                    <select class="form-select" name="project_id" id="filterProject">
+                        <option value="">-- All Projects --</option>
+                        @foreach ($projects as $project)
+                            <option value="{{$project->id}}" @if ((string) $projectId === (string) $project->id) selected @endif>{{$project->name}}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <button type="submit" class="btn btn-primary" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
+                    <a class="btn btn-outline-secondary" href="{{route('list_building')}}" title="Reset">Reset</a>
+                </div>
+            </form>
             <div class="mb-3">
                 <a class="btn btn-outline-primary" href="{{route('add_building')}}" title="Create New">Create New</a>
             </div>
@@ -72,4 +93,17 @@
             {{$buildings->links('admin.layouts.pagination')}}
         </div>
     </div>
+@endsection
+
+@section('script')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const filterForm = document.getElementById('buildingFilterForm');
+            const filterProject = document.getElementById('filterProject');
+
+            filterProject.addEventListener('change', function () {
+                filterForm.submit();
+            });
+        });
+    </script>
 @endsection

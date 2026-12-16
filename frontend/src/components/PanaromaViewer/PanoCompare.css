@@ -1,0 +1,177 @@
+/* ===== Panorama Compare - tab so sánh nhiều option ===== */
+.pano-compare {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: #0d0d0d;
+  color: #fff;
+}
+
+/* --- Header: tiêu đề + nút chọn layout + đóng --- */
+.pano-compare-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background: #1c1c1c;
+  border-bottom: 1px solid #333;
+}
+
+.pano-compare-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.pano-compare-layouts {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.pano-compare-layout-btn {
+  width: 34px;
+  height: 30px;
+  background: #3a3a3a;
+  color: #fff;
+  border: 1px solid #4a4a4a;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pano-compare-layout-btn:hover {
+  background: #4a4a4a;
+}
+
+.pano-compare-layout-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.pano-compare-layout-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pano-compare-layout-btn:disabled:hover {
+  background: #3a3a3a;
+}
+
+.pano-compare-close {
+  width: 30px;
+  height: 30px;
+  background: #3a3a3a;
+  color: #fff;
+  border: none;
+  border-radius: 3px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pano-compare-close:hover {
+  background: #b91c1c;
+}
+
+/* --- Grid chia màn hình: 1, 2, 4 --- */
+.pano-compare-grid {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 1px;
+  min-height: 0;
+}
+
+.pano-compare-grid--1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.pano-compare-grid--2 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+
+.pano-compare-grid--4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+/* --- Từng ô: thanh chọn option + viewer --- */
+.pano-compare-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #000;
+  border: 1px solid #333;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.pano-compare-cell--empty {
+  background: #0d0d0d;
+  border-style: dashed;
+}
+
+.pano-compare-cell-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 5px;
+  background: #1c1c1c;
+  border-bottom: 1px solid #333;
+}
+
+.pano-compare-select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  background: #2a2a2a;
+  color: #fff;
+  border: 1px solid #4a4a4a;
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pano-compare-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+
+.pano-compare-view > div,
+.pano-compare-view .psv-container {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+/* --- Mobile: header gọn lại --- */
+@media (max-width: 768px) {
+  .pano-compare-header {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  .pano-compare-title {
+    font-size: 11px;
+  }
+  .pano-compare-layout-btn {
+    width: 30px;
+    height: 26px;
+    font-size: 12px;
+  }
+  .pano-compare-close {
+    width: 26px;
+    height: 26px;
+  }
+  .pano-compare-select {
+    font-size: 11px;
+    padding: 3px 4px;
+  }
+}

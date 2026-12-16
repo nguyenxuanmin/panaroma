@@ -20,6 +20,36 @@
     </div>
     <div class="app-content">
         <div class="container-fluid">
+            <form method="GET" action="{{route('list_floor')}}" id="floorFilterForm" class="row g-2 align-items-end mb-3">
+                @if (request()->filled('sort'))
+                    <input type="hidden" name="sort" value="{{request('sort')}}">
+                @endif
+                @if (request()->filled('dir'))
+                    <input type="hidden" name="dir" value="{{request('dir')}}">
+                @endif
+                <div class="col-12 col-md-4">
+                    <label class="form-label mb-1">Project</label>
+                    <select class="form-select" name="project_id" id="filterProject">
+                        <option value="">-- All Projects --</option>
+                        @foreach ($projects as $project)
+                            <option value="{{$project->id}}" @if ((string) $projectId === (string) $project->id) selected @endif>{{$project->name}}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label mb-1">Panaroma Category</label>
+                    <select class="form-select" name="building_id" id="filterBuilding">
+                        <option value="">-- All Panaroma Categories --</option>
+                        @foreach ($buildings as $building)
+                            <option value="{{$building->id}}" @if ((string) $buildingId === (string) $building->id) selected @endif>{{$building->name}}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <button type="submit" class="btn btn-primary" title="Filter"><i class="fa-solid fa-filter"></i> Filter</button>
+                    <a class="btn btn-outline-secondary" href="{{route('list_floor')}}" title="Reset">Reset</a>
+                </div>
+            </form>
             <div class="mb-3">
                 <a class="btn btn-outline-primary" href="{{route('add_floor')}}" title="Create New">Create New</a>
             </div>
@@ -72,4 +102,23 @@
             {{$floors->links('admin.layouts.pagination')}}
         </div>
     </div>
+@endsection
+
+@section('script')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const filterForm = document.getElementById('floorFilterForm');
+            const filterProject = document.getElementById('filterProject');
+            const filterBuilding = document.getElementById('filterBuilding');
+
+            filterProject.addEventListener('change', function () {
+                filterBuilding.value = '';
+                filterForm.submit();
+            });
+
+            filterBuilding.addEventListener('change', function () {
+                filterForm.submit();
+            });
+        });
+    </script>
 @endsection
