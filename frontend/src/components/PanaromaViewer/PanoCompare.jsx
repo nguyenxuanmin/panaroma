@@ -23,34 +23,15 @@ function buildInitialSlots(optionCount, initialIdx) {
   return slots;
 }
 
-// Chuẩn hoá lựa chọn: các slot đang hiển thị phải khác option nhau.
-// Slot vượt quá số option (vd 3 option nhưng layout 4) sẽ để trống.
-function normalizeSlots(selections, optionCount, activeCount) {
+// Chuẩn hoá lựa chọn: mỗi slot giữ option hợp lệ của riêng nó,
+// các slot được phép trùng option nhau.
+function normalizeSlots(selections, optionCount) {
   if (optionCount <= 0) return [0, 0, 0, 0];
   const result = [];
   for (let slotIndex = 0; slotIndex < MAX_SLOT_COUNT; slotIndex++) {
     const value = selections[slotIndex];
-    result.push(typeof value === "number" ? value : 0);
-  }
-  const used = new Set();
-  for (let slotIndex = 0; slotIndex < activeCount; slotIndex++) {
-    const value = result[slotIndex];
-    if (value >= 0 && value < optionCount && !used.has(value)) {
-      used.add(value);
-    } else {
-      result[slotIndex] = -1;
-    }
-  }
-  let candidate = 0;
-  for (let slotIndex = 0; slotIndex < activeCount; slotIndex++) {
-    if (result[slotIndex] !== -1) continue;
-    while (candidate < optionCount && used.has(candidate)) candidate++;
-    const assigned = candidate < optionCount ? candidate : 0;
-    result[slotIndex] = assigned;
-    used.add(assigned);
-  }
-  for (let slotIndex = activeCount; slotIndex < MAX_SLOT_COUNT; slotIndex++) {
-    if (result[slotIndex] < 0 || result[slotIndex] >= optionCount) result[slotIndex] = 0;
+    const isValid = typeof value === "number" && value >= 0 && value < optionCount;
+    result.push(isValid ? value : 0);
   }
   return result;
 }
@@ -66,8 +47,7 @@ export default function PanoCompare({ imageOptions, panaromaTitle = "", initialO
   const [slotOptions, setSlotOptions] = useState(() =>
     normalizeSlots(
       buildInitialSlots(imageOptions.length, initialOptionIdx),
-      imageOptions.length,
-      Math.min(LAYOUT_SLOT_COUNT[DEFAULT_LAYOUT], imageOptions.length)
+      imageOptions.length
     )
   );
 
@@ -148,37 +128,19 @@ export default function PanoCompare({ imageOptions, panaromaTitle = "", initialO
     }
   };
 
-  // Đổi option cho 1 ô: nếu option đó đang ở ô khác (đang hiển thị) thì đảo lại cho ô đó
+  // Đổi option cho 1 ô: cho phép chọn trùng option đã hiển thị ở ô khác
   const handleSelectOption = (slotIndex, optionIdx) => {
     setSlotOptions((previous) => {
       const next = [...previous];
-      const previousIdx = next[slotIndex];
-      const conflictSlot = next.findIndex(
-        (value, index) => index !== slotIndex && index < activeCount && value === optionIdx
-      );
       next[slotIndex] = optionIdx;
-      if (conflictSlot !== -1) next[conflictSlot] = previousIdx;
       return next;
     });
   };
 
-  // Đổi layout: chuẩn hoá lại để các ô đang hiển thị không trùng option
+  // Đổi layout: giữ nguyên option đã chọn của từng ô
   const handleLayoutChange = (value) => {
-    const nextSlotCount = LAYOUT_SLOT_COUNT[value];
-    const nextActiveCount = Math.min(nextSlotCount, imageOptions.length);
     setLayout(value);
-    setSlotOptions((previous) => normalizeSlots(previous, imageOptions.length, nextActiveCount));
-  };
-
-  // Option hiện ở ô này + các option chưa bị ô khác (đang hiển thị) chọn
-  const optionsForSlot = (slotIndex) => {
-    const takenByOthers = new Set();
-    for (let other = 0; other < activeCount; other++) {
-      if (other !== slotIndex) takenByOthers.add(slotOptions[other]);
-    }
-    return imageOptions
-      .map((option, optionIdx) => ({ option, optionIdx }))
-      .filter(({ optionIdx }) => optionIdx === slotOptions[slotIndex] || !takenByOthers.has(optionIdx));
+    setSlotOptions((previous) => normalizeSlots(previous, imageOptions.length));
   };
 
   return (
@@ -222,7 +184,7 @@ export default function PanoCompare({ imageOptions, panaromaTitle = "", initialO
                   onChange={(event) => handleSelectOption(slotIndex, Number(event.target.value))}
                   title="Select option"
                 >
-                  {optionsForSlot(slotIndex).map(({ option, optionIdx }) => (
+                  {imageOptions.map((option, optionIdx) => (
                     <option key={option.id} value={optionIdx}>
                       {panaromaTitle ? `${panaromaTitle} - ${option.title}` : option.title}
                     </option>
